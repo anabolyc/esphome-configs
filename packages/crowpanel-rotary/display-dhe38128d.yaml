@@ -41,9 +41,14 @@ substitutions:
 
 esphome:
   on_boot:
-    # LCD_3V3 and LEDA_3V3. Elecrow's firmware drives both high in setup()
-    # and notes they "must remain enabled while the display is operating";
-    # without them the panel takes its init sequence and stays dark.
+    # LCD_3V3 and LEDA_3V3. Elecrow's firmware for both the 1.28" and the
+    # 1.46" drives these high in setup(), commented "Both rails must be
+    # enabled before the LCD can accept display data" and "must remain
+    # enabled while the display is operating". Whether this panel really
+    # refuses to light without them has not been tested here - they were
+    # driven from the first flash - but the touch bus below definitely
+    # needs them, and the 1.46" config does not drive them and works, so
+    # on that board they are evidently pulled up in hardware.
     #
     # Priority 1200 is setup_priority::POWER, above the I2C bus's 1000, and
     # it has to be: the CST816 touch controller is powered from these rails,

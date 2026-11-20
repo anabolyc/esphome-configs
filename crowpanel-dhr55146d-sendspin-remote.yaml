@@ -22,7 +22,6 @@
 #
 # Not here yet (first step is the existing UI on the round screen):
 #   - Anything on a vertical swipe or a tap.
-#   - The 8 WS2812 LEDs (GPIO48, power gate GPIO17)
 #   - Previous / next track and seek: both were a double click or a hold on
 #     the left and right buttons, which a knob cannot do. They belong on the
 #     touch panel.
@@ -49,6 +48,9 @@ substitutions:
 
   # Backlight off after this long without a knob turn or press
   display_off_after: 60s
+
+  # 8 LEDs in the ring behind the knob
+  led_count: "8"
 
 esphome:
   name: ${name}
@@ -99,6 +101,10 @@ packages:
   # Screens after the lists, in knob-hold order
   - !include packages/crowpanel-rotary/lights.yaml
   - !include packages/crowpanel-rotary/display-sleep.yaml
+  # After sendspin-addon-display.yaml: extends the artwork slot's triggers
+  - !include packages/crowpanel-rotary/leds.yaml
+  # This board gates the ring's 5 V rail on GPIO17
+  - !include packages/crowpanel-rotary/leds-power-gate.yaml
   # Needs the display from display-dhr55146d.yaml
   - !include packages/crowpanel-rotary/touch.yaml
   # After touch.yaml: it extends the gesture sensors declared there

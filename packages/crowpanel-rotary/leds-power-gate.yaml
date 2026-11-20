@@ -1,0 +1,30 @@
+# ============================================================
+# 5 V power gate for the WS2812 ring (CrowPanel 1.46" only)
+# ============================================================
+# The 1.46" board feeds the ring's 5 V rail through a P-MOS that GPIO17
+# switches; Elecrow's firmware drives it high in setup(), commented
+# "Enable power for the addressable LED ring". Without it the ring gets no
+# power and leds.yaml drives a strip that cannot light.
+#
+# The 1.28" board has no such gate - its ring is permanently powered - so
+# that config includes leds.yaml on its own.
+#
+# No priority games are needed here, unlike the LCD rails in
+# display-dhe38128d.yaml: a gpio switch sets up at
+# setup_priority::HARDWARE (800) and nothing touches the ring before the
+# light component at DATA (600). Internal, because a rail that simply has
+# to be on is not worth an entity.
+#
+# Requires:
+#   - leds.yaml
+# ============================================================
+
+substitutions:
+  led_power_pin: GPIO17
+
+switch:
+  - platform: gpio
+    id: led_power
+    internal: true
+    pin: ${led_power_pin}
+    restore_mode: ALWAYS_ON

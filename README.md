@@ -93,6 +93,8 @@ round screen and a knob.
 - Browsable **lists** — SomaFM channels, BBC shows, ambient scene automations —
   that start playback through Home Assistant
 - A **lights screen** with a 16-colour grid, on/off and brightness
+- The **LED ring** behind the knob lit in the dominant colour of the current
+  cover art
 - Returns to the player after 60 s of inactivity
 
 ### Hardware
@@ -112,7 +114,9 @@ to either; only the two rails at the bottom are 1.28"-only.
 | Encoder A / B | GPIO45 / GPIO42 | GPIO45 is a strapping pin |
 | Encoder push switch | GPIO41 | active low |
 | Power LED | GPIO40 | active low |
-| LCD_3V3 / LEDA_3V3 | GPIO1 / GPIO2 | **1.28" only** — must be high or the panel stays dark |
+| LCD_3V3 / LEDA_3V3 | GPIO1 / GPIO2 | driven high on the 1.28"; see below |
+| WS2812 ring data | GPIO48 | 8 LEDs on the 1.46", 5 on the 1.28" |
+| WS2812 5 V gate | GPIO17 | **1.46" only** — high to power the ring |
 
 On the **1.46"** the display is a **JD9855** driven with the **ST77961** register
 set. ESPHome has no model for it, so the `init_sequence` in
@@ -127,7 +131,14 @@ BGR colour order, matching Elecrow's own LovyanGFX configuration for the board.
 That model also mirrors X in the panel's MADCTL, so the touch panel is mirrored
 to match (`touch_mirror_x` in the device config).
 
-The 1.28"'s two rails have to come up **before the I²C bus**, not merely before
+Elecrow's firmware for **both** boards drives GPIO1 and GPIO2 high, commented
+"Both rails must be enabled before the LCD can accept display data". Only the
+1.28" config does so, because the 1.46" has always worked without it — those
+rails are evidently pulled up in hardware there. Driving them on the 1.46" too
+would be closer to the vendor firmware, but it is an untested change to a board
+that works, so it has been left alone.
+
+On the 1.28" the rails have to come up **before the I²C bus**, not merely before
 the display. The touch controller is powered from them, and an unpowered slave
 drags SCL low through its protection diodes, so a bus brought up first fails its
 own recovery (`Recovery failed: SCL is held LOW`), scans no devices and stalls
@@ -135,8 +146,7 @@ setup for about 5.7 s. ESPHome sets `i2c` up at `setup_priority::BUS` (1000) and
 a `gpio` switch at `HARDWARE` (800) — early enough for the display at `DATA`
 (600), too late for the bus. So the rails are raised from an `on_boot` at
 priority 1200 (`POWER`) instead of from a switch, which is also the honest
-shape: Elecrow's firmware notes they "must remain enabled while the display is
-operating", so they are not something to expose as switchable.
+shape: a rail that has to stay on is not worth exposing as switchable.
 
 One more boot-log quirk on both boards: the I²C scan does **not** report the
 touch controller at `0x15`. It runs while the CST816 is still in its bootloader,
@@ -146,11 +156,45 @@ banner is the one that proves the bus and the controller work.
 
 Present on the board but **not driven by these configs**:
 
-- A WS2812 ring on GPIO48 through a 3.3 V→5 V level shifter — 8 LEDs on the
-  1.46", whose 5 V rail is gated by a P-MOS that GPIO17 switches, and 5 LEDs on
-  the 1.28", which has no such gate
 - A second, level-shifted I²C bus on GPIO38/GPIO39, broken out to a 4-pin JST
   connector for your own peripherals — note that this is *not* the touch bus
+
+### Cover art colours on the LED ring
+
+The WS2812 ring behind the knob follows the artwork: every time a new cover
+decodes, [`leds.yaml`](packages/crowpanel-rotary/leds.yaml) picks its dominant
+colour and fades the ring to it. Playback stopping clears the artwork and fades
+the ring out, and it goes dark with the screen.
+
+Sendspin would be the right source for this. The protocol has a **colour role**
+that sends an audio-derived palette — `primary`, `accent`, contrast-checked
+`background_dark` / `background_light` and matching foregrounds — with a
+timestamp to apply it on, and the role is implemented in the `sendspin-cpp`
+library ESPHome pins. ESPHome does not expose it: `components/sendspin/__init__.py`
+sets `CONFIG_SENDSPIN_ENABLE_COLOR` to `False` unconditionally, commented "not
+yet wired up in ESPHome", which keeps the role out of the build entirely, and
+`sendspin_hub.h` has no callback to subscribe to either. There is no
+configuration that turns it on.
+
+So the colour is worked out on the device instead, in
+[`cover_color.h`](packages/crowpanel-rotary/cover_color.h), from the frame that
+was decoded for the screen anyway. It is a weighted hue histogram rather than an
+average: averaging RGB over a whole image pulls everything towards grey, so each
+sampled pixel instead votes for one of 24 hue buckets, weighted by how colourful
+and how bright it is, and the winning bucket is averaged. Buckets are scored
+together with their neighbours so a hue near a bucket edge is not split in two.
+Greys and near-blacks carry no hue and are skipped, so a black-and-white cover
+produces no winner and the ring falls back to white rather than to an invented
+colour. Sampling every 4th pixel is 3600 samples of a 240×240 frame, once per
+artwork change.
+
+This is **not** the same feature wearing a different hat: one colour from the
+cover image is not a contrast-checked palette derived from the audio. If ESPHome
+ever exposes the colour role, `cover_color.h` is what it replaces.
+
+While **LEDs Follow Cover Art** is on, that automation owns the ring's colour,
+brightness and on/off state, and overwrites anything set by hand on the next
+track. Turn the switch off to drive the ring from Home Assistant yourself.
 
 ### Controls
 
@@ -208,6 +252,8 @@ matters.
 | [`touch.yaml`](packages/crowpanel-rotary/touch.yaml) | Touch controller, and swipe/tap recognition |
 | [`touch-actions.yaml`](packages/crowpanel-rotary/touch-actions.yaml) | What each gesture does |
 | [`display-sleep.yaml`](packages/crowpanel-rotary/display-sleep.yaml) | Backlight timeout, off by default |
+| [`leds.yaml`](packages/crowpanel-rotary/leds.yaml) | The WS2812 ring, coloured from the cover art |
+| [`leds-power-gate.yaml`](packages/crowpanel-rotary/leds-power-gate.yaml) | 1.46" only: the ring's 5 V gate on GPIO17 |
 
 The browse list is **virtual**: five fixed LVGL rows are refilled as the
 selection moves, so a long list costs no extra display memory.

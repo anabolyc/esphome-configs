@@ -1,0 +1,147 @@
+# ============================================================
+# WS2812 ring, coloured from the cover art
+# ============================================================
+# The addressable ring behind the knob, set to the dominant colour of the
+# artwork currently on screen. The colour is worked out on the device from
+# the frame that was decoded for the display anyway; see cover_color.h for
+# why it is not taken from Sendspin's own colour role, which ESPHome does
+# not expose.
+#
+# Behaviour:
+#   - New artwork        -> ring fades to its dominant colour
+#   - Artwork cleared    -> ring fades out (playback stopped, or no art)
+#   - Greyscale artwork  -> white, since there is no hue to show
+#   - Display switched off -> ring off with it, and back on with it
+#
+# The ring is a normal ESPHome light, so Home Assistant can drive it
+# directly. While "LEDs Follow Cover Art" is on, this package owns the
+# ring's colour, brightness and on/off state and will overwrite anything
+# set by hand on the next artwork change. Turn that switch off to keep
+# manual control; the ring then stays wherever it was last put.
+#
+# Requires:
+#   - sendspin-addon-display.yaml, for the cover_art image view and the
+#     cover_art_slot whose triggers are extended below, and for
+#     display_power_switch
+#   - substitution led_count: how many LEDs the board has (8 on the 1.46",
+#     5 on the 1.28"). No default on purpose - the wrong count silently
+#     lights the wrong number of LEDs.
+#   - On the 1.46" only, leds-power-gate.yaml: that board gates the ring's
+#     5 V rail and the ring stays dark without it.
+# ============================================================
+
+# Override in the device config substitutions
+substitutions:
+  # Data pin, through a 3.3 V -> 5 V level shifter on both boards
+  led_pin: GPIO48
+  led_chipset: WS2812
+  led_rgb_order: GRB
+
+  # Brightness the cover art colour is shown at, 0..1. A lambda sets this
+  # rather than the usual percentage, so it is a plain float. Eight WS2812s
+  # at 1.0 are glaring at arm's length and the ring is decoration, not
+  # lighting.
+  led_brightness: "0.6"
+
+  # Fade between colours. Long enough to read as a change of mood rather
+  # than a blink, and it overlaps the cover art cross-fade.
+  led_transition: 600ms
+
+  # Sample every Nth pixel on both axes when looking for the dominant hue.
+  # 4 gives 3600 samples of a 240x240 frame and 8100 of a 360x360 one.
+  led_sample_step: "4"
+
+esphome:
+  includes:
+    - packages/crowpanel-rotary/cover_color.h
+
+globals:
+  # Whether the artwork view currently holds real artwork. The view starts
+  # out black, and stays on the last frame after a clear, so the pixels
+  # cannot be asked whether they are worth reading - this tracks it from
+  # the slot's own triggers instead. It also makes leds_apply safe to call
+  # from anywhere, which is what lets the display switch re-apply.
+  - id: leds_have_artwork
+    type: bool
+    restore_value: no
+    initial_value: 'false'
+
+light:
+  - platform: esp32_rmt_led_strip
+    id: led_ring
+    name: "LED Ring"
+    pin: ${led_pin}
+    num_leds: ${led_count}
+    chipset: ${led_chipset}
+    rgb_order: ${led_rgb_order}
+    default_transition_length: ${led_transition}
+    # Dark until there is artwork to colour it from
+    restore_mode: ALWAYS_OFF
+
+switch:
+  - platform: template
+    id: leds_follow_cover_art
+    name: "LEDs Follow Cover Art"
+    icon: mdi:palette
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    # Turning it back on re-colours from whatever is on screen now; turning
+    # it off deliberately leaves the ring alone, so it can be taken over by
+    # hand from Home Assistant
+    on_turn_on:
+      - script.execute: leds_apply
+
+  # The ring goes dark with the screen, and comes back with it
+  - id: !extend display_power_switch
+    on_turn_off:
+      - light.turn_off: led_ring
+    on_turn_on:
+      - script.execute: leds_apply
+
+# Appended to the triggers sendspin-addon-display.yaml already defines on the
+# artwork slot, rather than editing them: the colour follows the artwork for
+# free, and this package stays removable.
+image:
+  - id: !extend cover_art_slot
+    on_image_display:
+      - globals.set:
+          id: leds_have_artwork
+          value: 'true'
+      - script.execute: leds_apply
+    on_image_clear:
+      - globals.set:
+          id: leds_have_artwork
+          value: 'false'
+      - script.execute: leds_apply
+
+script:
+  # Bring the ring in line with the current artwork. Safe to call at any
+  # time: with no artwork, or with following switched off, it does nothing
+  # beyond turning the ring off when the artwork has gone.
+  - id: leds_apply
+    mode: restart
+    then:
+      - if:
+          condition:
+            switch.is_on: leds_follow_cover_art
+          then:
+            - if:
+                condition:
+                  lambda: return id(leds_have_artwork);
+                then:
+                  - lambda: |-
+                      // White when the artwork carries no hue at all, which is a real
+                      // answer for a black-and-white cover rather than a failure
+                      cover_color::Rgb colour{1.0f, 1.0f, 1.0f};
+                      if (!cover_color::dominant(id(cover_art), ${led_sample_step}, colour)) {
+                        ESP_LOGD("leds", "Cover art has no dominant hue, using white");
+                      }
+                      ESP_LOGD("leds", "Ring colour from cover art: %.0f, %.0f, %.0f",
+                               colour.r * 255.0f, colour.g * 255.0f, colour.b * 255.0f);
+                      auto call = id(led_ring).turn_on();
+                      call.set_rgb(colour.r, colour.g, colour.b);
+                      call.set_brightness(${led_brightness});
+                      call.perform();
+                else:
+                  - light.turn_off: led_ring
