@@ -8,16 +8,18 @@
 #
 # Artwork is BBC show images, downloaded and scaled down at compile time.
 # They are 16:9 rather than square like the SomaFM logos, and resize keeps
-# the aspect ratio, so each one ends up 36x20 inside the same 36px slot.
+# the aspect ratio, so each one ends up letterboxed inside the same square
+# slot (36x20 in a 36px box on the 1.46" panel, 24x14 in 24px on the 1.28").
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/browse.yaml
+#   - packages/crowpanel-rotary/browse.yaml
 #   - sendspin_resume_entity to be a Music Assistant player, for the
 #     library:// URIs to mean anything
 # ============================================================
 
 substitutions:
-  bbc_icon_size: 36x36
+  # The browse row artwork box, from the geometry package
+  bbc_icon_size: ${list_icon_size}
 
 image:
   - platform: file

@@ -96,7 +96,7 @@ wrong way round.
 | Power LED | GPIO40 | active low |
 
 The display is a **JD9855** driven with the **ST77961** register set. The
-`init_sequence` in [`display-round.yaml`](packages/crowpanel-dhr55146d/display-round.yaml)
+`init_sequence` in [`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml)
 is converted from LovyanGFX's `Panel_ST77961`, because ESPHome has no model for
 this panel.
 
@@ -149,18 +149,18 @@ matters.
 
 | Package | Role |
 | --- | --- |
-| [`input-knob.yaml`](packages/crowpanel-dhr55146d/input-knob.yaml) | Maps the encoder onto the four button sensors the other packages expect |
-| [`display-round.yaml`](packages/crowpanel-dhr55146d/display-round.yaml) | SPI bus, the JD9855 panel and its init sequence, backlight, power LED |
-| [`sendspin-addon-display.yaml`](packages/crowpanel-dhr55146d/sendspin-addon-display.yaml) | LVGL setup, fonts, cover art, the playback and clock pages |
-| [`sendspin-addon-knob.yaml`](packages/crowpanel-dhr55146d/sendspin-addon-knob.yaml) | Volume and play/pause on the knob |
-| [`browse.yaml`](packages/crowpanel-dhr55146d/browse.yaml) | The screen cycle, the virtual list, and the inactivity timeout |
-| [`somafm-stations.yaml`](packages/crowpanel-dhr55146d/somafm-stations.yaml) | 46 SomaFM channels, logos fetched at compile time |
-| [`bbc-stations.yaml`](packages/crowpanel-dhr55146d/bbc-stations.yaml) | BBC shows, as Music Assistant library URIs |
-| [`ambient-scenes.yaml`](packages/crowpanel-dhr55146d/ambient-scenes.yaml) | Scene automations, with icon glyphs instead of images |
-| [`lights.yaml`](packages/crowpanel-dhr55146d/lights.yaml) | The lights screen |
-| [`touch.yaml`](packages/crowpanel-dhr55146d/touch.yaml) | Touch controller, and swipe/tap recognition |
-| [`touch-actions.yaml`](packages/crowpanel-dhr55146d/touch-actions.yaml) | What each gesture does |
-| [`display-sleep.yaml`](packages/crowpanel-dhr55146d/display-sleep.yaml) | Backlight timeout, off by default |
+| [`input-knob.yaml`](packages/crowpanel-rotary/input-knob.yaml) | Maps the encoder onto the four button sensors the other packages expect |
+| [`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml) | SPI bus, the JD9855 panel and its init sequence, backlight, power LED |
+| [`sendspin-addon-display.yaml`](packages/crowpanel-rotary/sendspin-addon-display.yaml) | LVGL setup, fonts, cover art, the playback and clock pages |
+| [`sendspin-addon-knob.yaml`](packages/crowpanel-rotary/sendspin-addon-knob.yaml) | Volume and play/pause on the knob |
+| [`browse.yaml`](packages/crowpanel-rotary/browse.yaml) | The screen cycle, the virtual list, and the inactivity timeout |
+| [`somafm-stations.yaml`](packages/crowpanel-rotary/somafm-stations.yaml) | 46 SomaFM channels, logos fetched at compile time |
+| [`bbc-stations.yaml`](packages/crowpanel-rotary/bbc-stations.yaml) | BBC shows, as Music Assistant library URIs |
+| [`ambient-scenes.yaml`](packages/crowpanel-rotary/ambient-scenes.yaml) | Scene automations, with icon glyphs instead of images |
+| [`lights.yaml`](packages/crowpanel-rotary/lights.yaml) | The lights screen |
+| [`touch.yaml`](packages/crowpanel-rotary/touch.yaml) | Touch controller, and swipe/tap recognition |
+| [`touch-actions.yaml`](packages/crowpanel-rotary/touch-actions.yaml) | What each gesture does |
+| [`display-sleep.yaml`](packages/crowpanel-rotary/display-sleep.yaml) | Backlight timeout, off by default |
 
 The browse list is **virtual**: five fixed LVGL rows are refilled as the
 selection moves, so a long list costs no extra display memory.

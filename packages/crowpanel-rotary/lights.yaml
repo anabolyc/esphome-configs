@@ -6,7 +6,7 @@
 #   (which also turns the lights on)
 # - Knob press: lights on / off
 # - Swipe up / down: brighter / dimmer, one step per swipe
-#   (bound in packages/crowpanel-dhr55146d/touch-actions.yaml)
+#   (bound in packages/crowpanel-rotary/touch-actions.yaml)
 # Dimming is not reachable from the knob itself: upstream it is left or right
 # held down, and a knob has no such gesture. A vertical swipe does it instead,
 # and the hold loop is kept for the button-based remotes.
@@ -17,10 +17,11 @@
 # hue / saturation (the lights support color_temp and hs).
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/browse.yaml (knob hold cycle,
+#   - packages/crowpanel-rotary/browse.yaml (knob hold cycle,
 #     browse::screens())
-#   - packages/crowpanel-dhr55146d/sendspin-addon-display.yaml (LVGL, fonts)
-#   - packages/crowpanel-dhr55146d/sendspin-addon-knob.yaml (browse_active)
+#   - a geometry package: geometry-360.yaml or geometry-240.yaml
+#   - packages/crowpanel-rotary/sendspin-addon-display.yaml (LVGL, fonts)
+#   - packages/crowpanel-rotary/sendspin-addon-knob.yaml (browse_active)
 #   - "Allow the device to perform Home Assistant actions"
 # ============================================================
 
@@ -45,7 +46,7 @@ substitutions:
 font:
   - file: https://github.com/Templarian/MaterialDesign-Webfont/raw/refs/heads/master/fonts/materialdesignicons-webfont.ttf
     id: font_lights_glyphs
-    size: 30
+    size: ${lights_glyph_font_size}
     glyphs: ["${mdi_lightbulb_glyph}"]
 
 esphome:
@@ -177,7 +178,7 @@ script:
       - lambda: |-
           lv_obj_t *dots[16] = {id(lights_dot_0), id(lights_dot_1), id(lights_dot_2), id(lights_dot_3), id(lights_dot_4), id(lights_dot_5), id(lights_dot_6), id(lights_dot_7), id(lights_dot_8), id(lights_dot_9), id(lights_dot_10), id(lights_dot_11), id(lights_dot_12), id(lights_dot_13), id(lights_dot_14), id(lights_dot_15)};
           for (int i = 0; i < 16; i++)
-            lv_obj_set_style_border_width(dots[i], i == id(lights_color) ? 4 : 0, 0);
+            lv_obj_set_style_border_width(dots[i], i == id(lights_color) ? ${lights_dot_border} : 0, 0);
           const bool on = id(lights_state).state;
           if (on)
             lv_obj_add_state(id(lights_switch), LV_STATE_CHECKED);
@@ -283,7 +284,7 @@ script:
   # 0% would turn the lights off).
   #
   # Used on its own by a vertical swipe on this screen
-  # (packages/crowpanel-dhr55146d/touch-actions.yaml) and once per interval
+  # (packages/crowpanel-rotary/touch-actions.yaml) and once per interval
   # by the hold loop below.
   - id: lights_brightness_step_by
     parameters:
@@ -327,7 +328,9 @@ script:
             - delay: ${lights_brightness_interval}
 
 # Round layout: the header is a centred strip, low enough for its corners to
-# clear the glass, and the 4x4 grid of 50px dots is centred on the screen.
+# clear the glass, and the 4x4 grid of dots is centred on the screen. The
+# sizes come from the geometry package; the dots below are the only place
+# that knows the grid is 4x4.
 lvgl:
   pages:
     - id: lights_page
@@ -338,9 +341,9 @@ lvgl:
         # Header: bulb, brightness, on / off indicator
         - obj:
             align: TOP_MID
-            y: 34
-            width: 190
-            height: 32
+            y: ${lights_header_y}
+            width: ${lights_header_width}
+            height: ${lights_header_height}
             bg_opa: TRANSP
             border_width: 0
             pad_all: 0
@@ -363,8 +366,8 @@ lvgl:
               - switch:
                   id: lights_switch
                   align: RIGHT_MID
-                  width: 52
-                  height: 28
+                  width: ${lights_switch_width}
+                  height: ${lights_switch_height}
                   clickable: false
                   bg_color: 0x404040
                   indicator:
@@ -376,11 +379,11 @@ lvgl:
         # 4x4 colour grid; the selected colour gets a white border
         - obj:
             id: lights_dot_0    # Warm white
-            x: 62
-            y: 78
-            width: 50
-            height: 50
-            radius: 25
+            x: ${lights_dot_x}
+            y: ${lights_dot_y}
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFFB46B
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -390,11 +393,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_1    # Neutral white
-            x: 124
-            y: 78
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch }
+            y: ${lights_dot_y}
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFFD9B0
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -404,11 +407,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_2    # Cool white
-            x: 186
-            y: 78
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 2 }
+            y: ${lights_dot_y}
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xE6EEFF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -418,11 +421,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_3    # Red
-            x: 248
-            y: 78
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 3 }
+            y: ${lights_dot_y}
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFF0000
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -432,11 +435,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_4    # Orange
-            x: 62
-            y: 140
-            width: 50
-            height: 50
-            radius: 25
+            x: ${lights_dot_x}
+            y: ${ lights_dot_y + lights_dot_pitch }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFF6A00
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -446,11 +449,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_5    # Amber
-            x: 124
-            y: 140
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch }
+            y: ${ lights_dot_y + lights_dot_pitch }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFFAA00
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -460,11 +463,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_6    # Yellow
-            x: 186
-            y: 140
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 2 }
+            y: ${ lights_dot_y + lights_dot_pitch }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFFEA00
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -474,11 +477,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_7    # Lime
-            x: 248
-            y: 140
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 3 }
+            y: ${ lights_dot_y + lights_dot_pitch }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x80FF00
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -488,11 +491,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_8    # Green
-            x: 62
-            y: 202
-            width: 50
-            height: 50
-            radius: 25
+            x: ${lights_dot_x}
+            y: ${ lights_dot_y + lights_dot_pitch * 2 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x00FF00
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -502,11 +505,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_9    # Spring green
-            x: 124
-            y: 202
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch }
+            y: ${ lights_dot_y + lights_dot_pitch * 2 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x00FF80
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -516,11 +519,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_10    # Cyan
-            x: 186
-            y: 202
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 2 }
+            y: ${ lights_dot_y + lights_dot_pitch * 2 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x00FFFF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -530,11 +533,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_11    # Sky blue
-            x: 248
-            y: 202
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 3 }
+            y: ${ lights_dot_y + lights_dot_pitch * 2 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x00AAFF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -544,11 +547,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_12    # Blue
-            x: 62
-            y: 264
-            width: 50
-            height: 50
-            radius: 25
+            x: ${lights_dot_x}
+            y: ${ lights_dot_y + lights_dot_pitch * 3 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x0040FF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -558,11 +561,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_13    # Violet
-            x: 124
-            y: 264
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch }
+            y: ${ lights_dot_y + lights_dot_pitch * 3 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0x8000FF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -572,11 +575,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_14    # Magenta
-            x: 186
-            y: 264
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 2 }
+            y: ${ lights_dot_y + lights_dot_pitch * 3 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFF00FF
             bg_opa: COVER
             border_color: 0xFFFFFF
@@ -586,11 +589,11 @@ lvgl:
             clickable: false
         - obj:
             id: lights_dot_15    # Pink
-            x: 248
-            y: 264
-            width: 50
-            height: 50
-            radius: 25
+            x: ${ lights_dot_x + lights_dot_pitch * 3 }
+            y: ${ lights_dot_y + lights_dot_pitch * 3 }
+            width: ${lights_dot_size}
+            height: ${lights_dot_size}
+            radius: ${lights_dot_radius}
             bg_color: 0xFF66B3
             bg_opa: COVER
             border_color: 0xFFFFFF

@@ -1,0 +1,124 @@
+# ============================================================
+# Screen geometry for the 360x360 round panel (CrowPanel 1.46")
+# ============================================================
+# Every pixel size and font size the UI packages use, in one place, so the
+# same layout can be rendered on a different round panel by swapping this
+# file for geometry-240.yaml. Pair it with display-dhr55146d.yaml.
+#
+# The UI packages deliberately define none of these themselves: a missing
+# token is a hard error at config time rather than a silently wrong
+# layout, so a new panel size cannot be half-ported.
+#
+# Layout notes for a round panel: the centre of the screen is
+# (screen_size/2, screen_size/2) and the glass ends at r = screen_size/2.
+# A horizontally centred box of width W reaches the edge once
+# sqrt((W/2)^2 + dy^2) > r, with dy the distance from the centre to its
+# far horizontal edge - which is why the bars are centred pills with a
+# generous corner radius rather than full-width strips. Several of them
+# clear the glass only because of that radius, so scaling the width and
+# the radius together matters.
+#
+# Used by:
+#   - sendspin-addon-display.yaml (fonts, splash, clock, playback page)
+#   - browse.yaml (the list page)
+#   - lights.yaml (the lights page)
+#   - touch.yaml (swipe and tap distances, derived from screen_size)
+#   - somafm-stations.yaml, bbc-stations.yaml, ambient-scenes.yaml
+#     (list icon and glyph sizes)
+# ============================================================
+
+substitutions:
+  # Panel edge length, and the radius everything round is measured against
+  screen_size: 360
+
+  # 8 MB of PSRAM, so cover art is requested at the native screen size and
+  # needs no scaling. Two RGB565 frames of 360x360 are 518 KB.
+  cover_art_size: 360
+
+  # --- Fonts -------------------------------------------------------------
+  # The clock page digits
+  font_clock_size: 130
+  # Body text: track title, list rows, splash message
+  font_display_size: 28
+  # Monospaced, for anything whose digits change in place
+  font_time_size: 20
+  # Material Design Icons, in three sizes
+  font_mdi_large_size: 140
+  font_mdi_medium_size: 64
+  font_mdi_small_size: 26
+  # Browse list rows: artwork box, and the font for items that use a glyph
+  list_icon_size: 36x36
+  list_glyph_font_size: 36
+
+  # --- Volume overlay (top layer) ----------------------------------------
+  volume_overlay_size: 210
+  volume_overlay_radius: 105
+  volume_arc_size: 180
+  volume_arc_width: 14
+  volume_label_y: -10
+  volume_icon_y: 28
+
+  # --- Loading overlay (top layer) ---------------------------------------
+  loading_overlay_size: 120
+  loading_overlay_radius: 60
+
+  # --- Splash page -------------------------------------------------------
+  splash_icon_y: -30
+  splash_message_y: 80
+  splash_message_width: 240
+
+  # --- Clock page --------------------------------------------------------
+  # Hours sit this far left of centre, minutes this far right
+  clock_digits_x: 80
+
+  # --- Playback page: top bar pill ---------------------------------------
+  top_bar_y: 34
+  top_bar_width: 220
+  top_bar_height: 34
+  top_bar_radius: 17
+  top_bar_pad_x: 10
+
+  # --- Playback page: track info pill ------------------------------------
+  track_info_y: -30
+  track_info_width: 230
+  track_info_height: 86
+  track_info_radius: 24
+  now_playing_y: 8
+  now_playing_width: 206
+  # Elapsed / total, left and right inside the pill
+  track_time_pad_x: 14
+  track_time_y: -6
+  track_progress_bar_y: -14
+  track_progress_bar_width: 110
+  track_progress_bar_height: 6
+
+  # --- Browse page -------------------------------------------------------
+  browse_title_y: 22
+  browse_title_width: 170
+  browse_position_y: -24
+  # Row 0 starts here; each later row is one pitch further down
+  browse_row_y: 68
+  browse_row_pitch: 45
+  browse_row_width: 260
+  browse_row_height: 45
+  browse_row_radius: 10
+  browse_icon_x: 10
+  browse_glyph_width: 40
+  browse_label_x: 58
+  browse_label_width: 192
+
+  # --- Lights page -------------------------------------------------------
+  lights_header_y: 34
+  lights_header_width: 190
+  lights_header_height: 32
+  lights_switch_width: 52
+  lights_switch_height: 28
+  lights_glyph_font_size: 30
+  # Top left dot of the 4x4 colour grid, then one pitch per column and row
+  lights_dot_x: 62
+  lights_dot_y: 78
+  lights_dot_pitch: 62
+  lights_dot_size: 50
+  lights_dot_radius: 25
+  # Border that marks the selected colour
+  lights_dot_border: 4

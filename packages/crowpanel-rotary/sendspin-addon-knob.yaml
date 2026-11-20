@@ -13,7 +13,7 @@
 # Both are left for the touch panel.
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/input-knob.yaml (button binary sensors)
+#   - packages/crowpanel-rotary/input-knob.yaml (button binary sensors)
 #   - sendspin_hub, sendspin_group_media_player
 #   - substitution sendspin_resume_entity: Home Assistant media_player entity
 #     that the knob press resumes after playback was stopped

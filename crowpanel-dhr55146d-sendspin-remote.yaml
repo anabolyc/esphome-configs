@@ -7,7 +7,8 @@
 #
 # What changed from the Radio Box remote:
 #   - Display: JD9855 / ST77961 360x360 round panel instead of the
-#     ST7789V 240x240 square one; init sequence is in display-round.yaml.
+#     ST7789V 240x240 square one; init sequence is in
+#     display-dhr55146d.yaml.
 #   - Backlight is its own pin (GPIO46), not shared with reset, so the
 #     "Display" switch just dims it and display_power.h is not needed.
 #   - Input: one rotary knob instead of four buttons. input-knob.yaml maps
@@ -41,9 +42,9 @@ substitutions:
   # Turn the picture upside down if the panel is mounted the other way round
   lvgl_rotation: "0"
 
-  # 8 MB of PSRAM: native cover art and a quarter-screen LVGL buffer
+  # 8 MB of PSRAM: a quarter-screen LVGL buffer. Cover art is requested at
+  # the native 360 px by geometry-360.yaml.
   task_stack_in_psram: true
-  cover_art_size: 360
   lvgl_buffer_size: 25%
 
   # Backlight off after this long without a knob turn or press
@@ -82,21 +83,23 @@ wifi:
 
 packages:
   # In this order: later packages extend earlier ones
-  - !include packages/crowpanel-dhr55146d/input-knob.yaml
-  - !include packages/crowpanel-dhr55146d/sendspin-screen-only.yaml
-  - !include packages/crowpanel-dhr55146d/display-round.yaml
-  - !include packages/crowpanel-dhr55146d/sendspin-addon-display.yaml
-  - !include packages/crowpanel-dhr55146d/sendspin-addon-knob.yaml
+  - !include packages/crowpanel-rotary/input-knob.yaml
+  - !include packages/crowpanel-rotary/sendspin-screen-only.yaml
+  # The panel, and every pixel and font size the UI below is laid out with
+  - !include packages/crowpanel-rotary/display-dhr55146d.yaml
+  - !include packages/crowpanel-rotary/geometry-360.yaml
+  - !include packages/crowpanel-rotary/sendspin-addon-display.yaml
+  - !include packages/crowpanel-rotary/sendspin-addon-knob.yaml
   # After the knob package: browse.yaml's middle button handler must run after it
-  - !include packages/crowpanel-dhr55146d/browse.yaml
+  - !include packages/crowpanel-rotary/browse.yaml
   # Lists on the browse page, in knob-hold order
-  - !include packages/crowpanel-dhr55146d/somafm-stations.yaml
-  - !include packages/crowpanel-dhr55146d/bbc-stations.yaml
-  - !include packages/crowpanel-dhr55146d/ambient-scenes.yaml
+  - !include packages/crowpanel-rotary/somafm-stations.yaml
+  - !include packages/crowpanel-rotary/bbc-stations.yaml
+  - !include packages/crowpanel-rotary/ambient-scenes.yaml
   # Screens after the lists, in knob-hold order
-  - !include packages/crowpanel-dhr55146d/lights.yaml
-  - !include packages/crowpanel-dhr55146d/display-sleep.yaml
-  # Needs the display from display-round.yaml
-  - !include packages/crowpanel-dhr55146d/touch.yaml
+  - !include packages/crowpanel-rotary/lights.yaml
+  - !include packages/crowpanel-rotary/display-sleep.yaml
+  # Needs the display from display-dhr55146d.yaml
+  - !include packages/crowpanel-rotary/touch.yaml
   # After touch.yaml: it extends the gesture sensors declared there
-  - !include packages/crowpanel-dhr55146d/touch-actions.yaml
+  - !include packages/crowpanel-rotary/touch-actions.yaml

@@ -17,7 +17,9 @@
 #
 # Pins are from Elecrow's own schematic (Eagle_SCH&PCB/ESP32
 # Display-1.46-V1.0.sch, net names TP_SDA / TP_SCL / TP_INT / TP_RST on
-# the 18-pin touch FPC U46). Note that this is NOT the GPIO38/39 pair:
+# the 18-pin touch FPC U46), and are the same on the 1.28" board, whose
+# vendor firmware uses the identical four. Note that this is NOT the
+# GPIO38/39 pair:
 # that is the level-shifted I2C broken out to the board's 4-pin JST
 # connector for user peripherals, and it is left undeclared here.
 #
@@ -37,7 +39,9 @@
 # per-widget rather than global like the sensors below.
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/display-round.yaml (display s3_box_lcd)
+#   - a display package: display-dhr55146d.yaml or display-dhe38128d.yaml
+#     (display s3_box_lcd)
+#   - a geometry package, for screen_size
 # ============================================================
 
 # Override in the device config substitutions
@@ -60,14 +64,17 @@ substitutions:
   touch_mirror_y: false
   touch_swap_xy: false
 
-  # Gesture thresholds, in display pixels of 360 and milliseconds.
+  # Gesture thresholds, in display pixels and milliseconds.
   #
   # The two distances are deliberately the same number: a swipe is checked
   # first, so anything that travels further than this and runs along one
   # axis is a swipe, and anything that travels less is a tap. Leaving a gap
   # between them (60 and 20 at first) made a 33 px flick land in neither.
-  touch_swipe_min_distance: 45
-  touch_tap_max_distance: 45
+  #
+  # An eighth of the screen, so the same fraction of the glass means the
+  # same thing on either panel: 45 px at 360, 30 px at 240.
+  touch_swipe_min_distance: ${ (screen_size / 8) | int }
+  touch_tap_max_distance: ${ (screen_size / 8) | int }
   # Generous, because a slow deliberate drag is still a swipe: a 332 px
   # pull up the screen took 895 ms on test and was thrown away at 600.
   touch_swipe_max_time: 1200
@@ -87,7 +94,12 @@ i2c:
     sda: ${touch_sda_pin}
     scl: ${touch_scl_pin}
     frequency: ${touch_i2c_frequency}
-    # Logs the addresses found at boot; 0x15 is the touch controller
+    # Logs the addresses found at boot. Do not expect 0x15, the touch
+    # controller's own address, to be among them: the scan runs while the
+    # CST816 is still in its bootloader, which answers at 0x6A instead, and
+    # the chip only moves to 0x15 once the touchscreen component below has
+    # driven its reset line. The "Chip type: CST816D" line in the same boot
+    # banner is the one that proves the bus and the controller work.
     scan: true
 
 globals:

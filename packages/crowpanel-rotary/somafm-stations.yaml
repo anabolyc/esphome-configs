@@ -6,7 +6,8 @@
 # ============================================================
 
 substitutions:
-  somafm_icon_size: 36x36
+  # The browse row artwork box, from the geometry package
+  somafm_icon_size: ${list_icon_size}
 
 image:
   - platform: file

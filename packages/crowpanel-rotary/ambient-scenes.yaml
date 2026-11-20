@@ -18,7 +18,7 @@ substitutions:
 font:
   - file: https://github.com/Templarian/MaterialDesign-Webfont/raw/refs/heads/master/fonts/materialdesignicons-webfont.ttf
     id: font_ambient_glyphs
-    size: 36
+    size: ${list_glyph_font_size}
     glyphs: [
       "${mdi_forest_glyph}",
       "${mdi_weather_lightning_glyph}",

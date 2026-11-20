@@ -18,8 +18,8 @@
 #   and the action runs as usual.
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/input-knob.yaml (button binary sensors)
-#   - packages/crowpanel-dhr55146d/sendspin-addon-display.yaml
+#   - packages/crowpanel-rotary/input-knob.yaml (button binary sensors)
+#   - packages/crowpanel-rotary/sendspin-addon-display.yaml
 #     (display_power_switch)
 # ============================================================
 

@@ -1,7 +1,7 @@
 # ============================================================
 # What the touch gestures do
 # ============================================================
-# Behaviour for the gestures that packages/crowpanel-dhr55146d/touch.yaml
+# Behaviour for the gestures that packages/crowpanel-rotary/touch.yaml
 # recognises. Split from that package so the hardware and the classifier
 # stay independent of what any gesture is bound to, the same way
 # input-knob.yaml and sendspin-addon-knob.yaml are split.
@@ -46,11 +46,11 @@
 #     up in "Last Touch Gesture".
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/touch.yaml (the gesture sensors)
-#   - packages/crowpanel-dhr55146d/browse.yaml (browse_step)
-#   - packages/crowpanel-dhr55146d/lights.yaml (lights_active,
+#   - packages/crowpanel-rotary/touch.yaml (the gesture sensors)
+#   - packages/crowpanel-rotary/browse.yaml (browse_step)
+#   - packages/crowpanel-rotary/lights.yaml (lights_active,
 #     lights_brightness_step_by)
-#   - packages/crowpanel-dhr55146d/sendspin-addon-display.yaml
+#   - packages/crowpanel-rotary/sendspin-addon-display.yaml
 #     (sendspin_group_media_player, volume_overlay_show)
 # ============================================================
 

@@ -3,9 +3,9 @@
 # ============================================================
 # - Knob hold (side button): step forward through the cycle
 #   player -> lists -> other screens (browse::screens(), e.g.
-#   packages/crowpanel-dhr55146d/lights.yaml) -> player. A horizontal
+#   packages/crowpanel-rotary/lights.yaml) -> player. A horizontal
 #   swipe walks the same cycle either way; see
-#   packages/crowpanel-dhr55146d/touch-actions.yaml.
+#   packages/crowpanel-rotary/touch-actions.yaml.
 # - Knob turn (left / right): move the selection up / down
 # - No input for ${browse_timeout}: back to the player
 # - Knob press (middle): act on the selected item through Home Assistant,
@@ -21,10 +21,11 @@
 # moves, so the item count does not cost LVGL memory.
 #
 # Requires:
-#   - packages/crowpanel-dhr55146d/browse_list.h and at least one
+#   - packages/crowpanel-rotary/browse_list.h and at least one
 #     content package
-#   - a UI package: packages/crowpanel-dhr55146d/sendspin-addon-display.yaml
-#     with packages/crowpanel-dhr55146d/sendspin-addon-knob.yaml.
+#   - a geometry package: geometry-360.yaml or geometry-240.yaml
+#   - a UI package: packages/crowpanel-rotary/sendspin-addon-display.yaml
+#     with packages/crowpanel-rotary/sendspin-addon-knob.yaml.
 #     It provides the LVGL setup, fonts (font_display, font_time), the
 #     lv_rgb565a8_enabler image, the browse_active global and the
 #     ui_show_home and loading_show scripts.
@@ -40,7 +41,7 @@ substitutions:
 
 esphome:
   includes:
-    - packages/crowpanel-dhr55146d/browse_list.h
+    - packages/crowpanel-rotary/browse_list.h
 
 globals:
   # Target of the selected item, for the Home Assistant action data. ESPHome
@@ -53,7 +54,7 @@ globals:
 script:
   # Move delta stops round the cycle: the player, then every list, then every
   # screen, then the player again. The knob hold passes 1; a swipe passes 1 or
-  # -1 (packages/crowpanel-dhr55146d/touch-actions.yaml).
+  # -1 (packages/crowpanel-rotary/touch-actions.yaml).
   - id: browse_step
     parameters:
       delta: int
@@ -110,7 +111,7 @@ script:
       - script.execute: ui_show_home
 
   # Restarted by every input (see the handlers below and
-  # packages/crowpanel-dhr55146d/touch-actions.yaml). When it runs out, the
+  # packages/crowpanel-rotary/touch-actions.yaml). When it runs out, the
   # player comes back.
   #
   # The browse_active check is in here rather than at the nine call sites, so
@@ -279,9 +280,11 @@ binary_sensor:
                 id: browse_step
                 delta: 1
 
-# Round layout: a 360-wide row would be cut off at the top and bottom of the
-# circle, so the rows are 260 wide and centred, with the list title on the
-# upper arc and the position on the lower one.
+# Round layout: a full-width row would be cut off at the top and bottom of
+# the circle, so the rows are narrower than the screen and centred, with the
+# list title on the upper arc and the position on the lower one. The sizes
+# come from the geometry package; the rows below are the only place that
+# knows there are five of them.
 lvgl:
   pages:
     - id: browse_page
@@ -292,8 +295,8 @@ lvgl:
         - label:
             id: browse_title_label
             align: TOP_MID
-            y: 22
-            width: 170
+            y: ${browse_title_y}
+            width: ${browse_title_width}
             text_align: CENTER
             long_mode: DOT
             text_color: 0xFFFFFF
@@ -302,20 +305,20 @@ lvgl:
         - label:
             id: browse_position_label
             align: BOTTOM_MID
-            y: -24
+            y: ${browse_position_y}
             text_color: 0xAAAAAA
             text_font: font_time
             text: ""
         - obj:
             id: browse_row_0
             align: TOP_MID
-            y: 68
-            width: 260
-            height: 45
+            y: ${browse_row_y}
+            width: ${browse_row_width}
+            height: ${browse_row_height}
             bg_color: 0x303030
             bg_opa: TRANSP
             border_width: 0
-            radius: 10
+            radius: ${browse_row_radius}
             pad_all: 0
             scrollable: false
             clickable: false
@@ -323,14 +326,14 @@ lvgl:
               - image:
                   id: browse_icon_0
                   align: LEFT_MID
-                  x: 10
+                  x: ${browse_icon_x}
                   src: lv_rgb565a8_enabler
               # Font is set per item at runtime
               - label:
                   id: browse_glyph_0
                   align: LEFT_MID
-                  x: 10
-                  width: 40
+                  x: ${browse_icon_x}
+                  width: ${browse_glyph_width}
                   text_align: CENTER
                   text_color: 0xFFFFFF
                   text: ""
@@ -338,8 +341,8 @@ lvgl:
               - label:
                   id: browse_label_0
                   align: LEFT_MID
-                  x: 58
-                  width: 192
+                  x: ${browse_label_x}
+                  width: ${browse_label_width}
                   long_mode: DOT
                   text_color: 0xFFFFFF
                   text_font: font_display
@@ -347,13 +350,13 @@ lvgl:
         - obj:
             id: browse_row_1
             align: TOP_MID
-            y: 113
-            width: 260
-            height: 45
+            y: ${ browse_row_y + browse_row_pitch }
+            width: ${browse_row_width}
+            height: ${browse_row_height}
             bg_color: 0x303030
             bg_opa: TRANSP
             border_width: 0
-            radius: 10
+            radius: ${browse_row_radius}
             pad_all: 0
             scrollable: false
             clickable: false
@@ -361,14 +364,14 @@ lvgl:
               - image:
                   id: browse_icon_1
                   align: LEFT_MID
-                  x: 10
+                  x: ${browse_icon_x}
                   src: lv_rgb565a8_enabler
               # Font is set per item at runtime
               - label:
                   id: browse_glyph_1
                   align: LEFT_MID
-                  x: 10
-                  width: 40
+                  x: ${browse_icon_x}
+                  width: ${browse_glyph_width}
                   text_align: CENTER
                   text_color: 0xFFFFFF
                   text: ""
@@ -376,8 +379,8 @@ lvgl:
               - label:
                   id: browse_label_1
                   align: LEFT_MID
-                  x: 58
-                  width: 192
+                  x: ${browse_label_x}
+                  width: ${browse_label_width}
                   long_mode: DOT
                   text_color: 0xFFFFFF
                   text_font: font_display
@@ -385,13 +388,13 @@ lvgl:
         - obj:
             id: browse_row_2
             align: TOP_MID
-            y: 158
-            width: 260
-            height: 45
+            y: ${ browse_row_y + browse_row_pitch * 2 }
+            width: ${browse_row_width}
+            height: ${browse_row_height}
             bg_color: 0x303030
             bg_opa: TRANSP
             border_width: 0
-            radius: 10
+            radius: ${browse_row_radius}
             pad_all: 0
             scrollable: false
             clickable: false
@@ -399,14 +402,14 @@ lvgl:
               - image:
                   id: browse_icon_2
                   align: LEFT_MID
-                  x: 10
+                  x: ${browse_icon_x}
                   src: lv_rgb565a8_enabler
               # Font is set per item at runtime
               - label:
                   id: browse_glyph_2
                   align: LEFT_MID
-                  x: 10
-                  width: 40
+                  x: ${browse_icon_x}
+                  width: ${browse_glyph_width}
                   text_align: CENTER
                   text_color: 0xFFFFFF
                   text: ""
@@ -414,8 +417,8 @@ lvgl:
               - label:
                   id: browse_label_2
                   align: LEFT_MID
-                  x: 58
-                  width: 192
+                  x: ${browse_label_x}
+                  width: ${browse_label_width}
                   long_mode: DOT
                   text_color: 0xFFFFFF
                   text_font: font_display
@@ -423,13 +426,13 @@ lvgl:
         - obj:
             id: browse_row_3
             align: TOP_MID
-            y: 203
-            width: 260
-            height: 45
+            y: ${ browse_row_y + browse_row_pitch * 3 }
+            width: ${browse_row_width}
+            height: ${browse_row_height}
             bg_color: 0x303030
             bg_opa: TRANSP
             border_width: 0
-            radius: 10
+            radius: ${browse_row_radius}
             pad_all: 0
             scrollable: false
             clickable: false
@@ -437,14 +440,14 @@ lvgl:
               - image:
                   id: browse_icon_3
                   align: LEFT_MID
-                  x: 10
+                  x: ${browse_icon_x}
                   src: lv_rgb565a8_enabler
               # Font is set per item at runtime
               - label:
                   id: browse_glyph_3
                   align: LEFT_MID
-                  x: 10
-                  width: 40
+                  x: ${browse_icon_x}
+                  width: ${browse_glyph_width}
                   text_align: CENTER
                   text_color: 0xFFFFFF
                   text: ""
@@ -452,8 +455,8 @@ lvgl:
               - label:
                   id: browse_label_3
                   align: LEFT_MID
-                  x: 58
-                  width: 192
+                  x: ${browse_label_x}
+                  width: ${browse_label_width}
                   long_mode: DOT
                   text_color: 0xFFFFFF
                   text_font: font_display
@@ -461,13 +464,13 @@ lvgl:
         - obj:
             id: browse_row_4
             align: TOP_MID
-            y: 248
-            width: 260
-            height: 45
+            y: ${ browse_row_y + browse_row_pitch * 4 }
+            width: ${browse_row_width}
+            height: ${browse_row_height}
             bg_color: 0x303030
             bg_opa: TRANSP
             border_width: 0
-            radius: 10
+            radius: ${browse_row_radius}
             pad_all: 0
             scrollable: false
             clickable: false
@@ -475,14 +478,14 @@ lvgl:
               - image:
                   id: browse_icon_4
                   align: LEFT_MID
-                  x: 10
+                  x: ${browse_icon_x}
                   src: lv_rgb565a8_enabler
               # Font is set per item at runtime
               - label:
                   id: browse_glyph_4
                   align: LEFT_MID
-                  x: 10
-                  width: 40
+                  x: ${browse_icon_x}
+                  width: ${browse_glyph_width}
                   text_align: CENTER
                   text_color: 0xFFFFFF
                   text: ""
@@ -490,8 +493,8 @@ lvgl:
               - label:
                   id: browse_label_4
                   align: LEFT_MID
-                  x: 58
-                  width: 192
+                  x: ${browse_label_x}
+                  width: ${browse_label_width}
                   long_mode: DOT
                   text_color: 0xFFFFFF
                   text_font: font_display
