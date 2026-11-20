@@ -1,8 +1,8 @@
 # ESPHome configs
 
-[ESPHome](https://esphome.io/) configurations for a few home devices: a round
-knob remote for Music Assistant, a converted Logitech speaker dock, and a pair
-of LED matrix clocks.
+[ESPHome](https://esphome.io/) configurations for a few home devices: a pair of
+round knob remotes for Music Assistant, a converted Logitech speaker dock, and a
+pair of LED matrix clocks.
 
 Each file in the repository root is one device. Shared or reusable parts live in
 [`packages/`](packages/) and are pulled in with `!include`.
@@ -10,6 +10,7 @@ Each file in the repository root is one device. Shared or reusable parts live in
 | Config | Board | What it is |
 | --- | --- | --- |
 | [`crowpanel-dhr55146d-sendspin-remote.yaml`](crowpanel-dhr55146d-sendspin-remote.yaml) | ESP32-S3 (Elecrow CrowPanel 1.46" round) | Knob + touch remote for Music Assistant, with cover art, station lists and light control |
+| [`crowpanel-dhe38128d-sendspin-remote.yaml`](crowpanel-dhe38128d-sendspin-remote.yaml) | ESP32-S3 (Elecrow CrowPanel 1.28" round) | The same remote on the smaller 240×240 panel |
 | [`logitech-purefi-screen.yaml`](logitech-purefi-screen.yaml) | ESP32 | Logitech Pure-Fi dock turned into a network speaker with a TFT screen and IR remote |
 | [`led-matrix-clock-01.yaml`](led-matrix-clock-01.yaml), [`led-matrix-clock-02.yaml`](led-matrix-clock-02.yaml) | ESP8266 | MAX7219 LED matrix clock with date, weather and a night mode |
 
@@ -17,7 +18,7 @@ Each file in the repository root is one device. Shared or reusable parts live in
 
 ## Getting started
 
-ESPHome **2026.9.0 or newer** is required by the CrowPanel config (it relies on
+ESPHome **2026.9.0 or newer** is required by the CrowPanel configs (they rely on
 the platform-ised `image:` component and on package-relative `.h` includes). The
 others are less fussy.
 
@@ -33,10 +34,12 @@ is never committed:
 cp secrets.yaml.example secrets.yaml
 ```
 
-Then build and flash:
+Then build and flash, naming whichever config you want — the two knob remotes
+are `crowpanel-dhr55146d-sendspin-remote.yaml` for the 1.46" board and
+`crowpanel-dhe38128d-sendspin-remote.yaml` for the 1.28" one:
 
 ```sh
-# over USB
+# over USB (a CrowPanel enumerates as /dev/cu.usbmodem* on macOS)
 .venv/bin/esphome run --device /dev/ttyUSB0 crowpanel-dhr55146d-sendspin-remote.yaml
 
 # over the air, once it is on the network
@@ -53,16 +56,30 @@ There are equivalent VS Code tasks in [`.vscode/tasks.json`](.vscode/tasks.json)
 
 ---
 
-## Knob remote — `crowpanel-dhr55146d-sendspin-remote.yaml`
+## Knob remote — `crowpanel-dhr55146d-sendspin-remote.yaml`, `crowpanel-dhe38128d-sendspin-remote.yaml`
 
 <img width="2000" height="1500" alt="image" src="https://github.com/user-attachments/assets/30c2e5bb-73b9-4c29-a05e-aa812af4eda3" />
 
 
 A [Sendspin](https://github.com/music-assistant/sendspin) client and remote
-control for [Music Assistant](https://www.music-assistant.io/), built on the
-Elecrow CrowPanel 1.46" round HMI display (SKU **DHR55146D**) — an ESP32-S3R8
-with 16 MB flash, 8 MB octal PSRAM, a 360×360 round LCD, a rotary encoder with a
-push switch, and a capacitive touch panel.
+control for [Music Assistant](https://www.music-assistant.io/), built on an
+Elecrow CrowPanel round HMI display with a rotary knob. Two boards are
+supported, and they are near-twins — same ESP32-S3R8 with 16 MB flash and 8 MB
+octal PSRAM, same rotary encoder with a push switch, same capacitive touch
+panel, and every pin wired identically:
+
+| | 1.46" — `DHR55146D` | 1.28" — `DHE38128D` |
+| --- | --- | --- |
+| Panel | 360×360, JD9855 (ST77961 registers) | 240×240, GC9A01 |
+| Init sequence | hand-written, from LovyanGFX | built into ESPHome (`model: GC9A01A`) |
+| Extra power rails | — | GPIO1 and GPIO2 must be driven high |
+| Layout | [`geometry-360.yaml`](packages/crowpanel-rotary/geometry-360.yaml) | [`geometry-240.yaml`](packages/crowpanel-rotary/geometry-240.yaml) |
+| Cover art | 360 px | 240 px |
+
+Everything else — the knob mapping, the gesture recognition, the pages, the
+lists and the lights screen — is shared between the two, which is why the
+packages live in [`packages/crowpanel-rotary/`](packages/crowpanel-rotary/)
+rather than in a per-board directory.
 
 It is a port of the square 240×240 Sendspin remote from
 [anabolyc/esp8266-radio-box](https://github.com/anabolyc/esp8266-radio-box) to a
@@ -70,8 +87,8 @@ round screen and a knob.
 
 ### What it does
 
-- Plays whatever the Music Assistant group is playing, with **full-screen 360 px
-  cover art** and a cross-fade between tracks
+- Plays whatever the Music Assistant group is playing, with **full-screen cover
+  art** at the panel's native resolution and a cross-fade between tracks
 - Shows a clock when nothing is playing
 - Browsable **lists** — SomaFM channels, BBC shows, ambient scene automations —
   that start playback through Home Assistant
@@ -82,28 +99,56 @@ round screen and a knob.
 
 Pins are from Elecrow's own schematic, not from their example sketch — the
 sketch's comment on the touch controller has the reset and interrupt lines the
-wrong way round.
+wrong way round. **Both boards use the same pins**, so the table below applies
+to either; only the two rails at the bottom are 1.28"-only.
 
 | Function | Pin | Notes |
 | --- | --- | --- |
 | LCD SCLK / MOSI | GPIO10 / GPIO11 | 4-wire SPI at 80 MHz |
 | LCD CS / DC / RST | GPIO9 / GPIO3 / GPIO14 | GPIO3 is a strapping pin, hardwired to the panel |
 | LCD backlight | GPIO46 | LEDC, its own pin — also a strapping pin |
-| Touch SDA / SCL | GPIO6 / GPIO7 | CST816D at `0x15` |
+| Touch SDA / SCL | GPIO6 / GPIO7 | CST816D at `0x15` — but see the boot scan note below |
 | Touch INT / RST | GPIO5 / GPIO13 | |
 | Encoder A / B | GPIO45 / GPIO42 | GPIO45 is a strapping pin |
 | Encoder push switch | GPIO41 | active low |
 | Power LED | GPIO40 | active low |
+| LCD_3V3 / LEDA_3V3 | GPIO1 / GPIO2 | **1.28" only** — must be high or the panel stays dark |
 
-The display is a **JD9855** driven with the **ST77961** register set. The
-`init_sequence` in [`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml)
-is converted from LovyanGFX's `Panel_ST77961`, because ESPHome has no model for
-this panel.
+On the **1.46"** the display is a **JD9855** driven with the **ST77961** register
+set. ESPHome has no model for it, so the `init_sequence` in
+[`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml) is
+converted from LovyanGFX's `Panel_ST77961`.
 
-Present on the board but **not driven by this config**:
+On the **1.28"** it is a **GC9A01**, which ESPHome already ships as
+`model: GC9A01A`, so
+[`display-dhe38128d.yaml`](packages/crowpanel-rotary/display-dhe38128d.yaml) has
+no init sequence at all — just the panel model, `invert_colors: true` and the
+BGR colour order, matching Elecrow's own LovyanGFX configuration for the board.
+That model also mirrors X in the panel's MADCTL, so the touch panel is mirrored
+to match (`touch_mirror_x` in the device config).
 
-- 8× WS2812 ring on GPIO48, through a 3.3 V→5 V level shifter, with its 5 V rail
-  gated by a P-MOS that GPIO17 switches
+The 1.28"'s two rails have to come up **before the I²C bus**, not merely before
+the display. The touch controller is powered from them, and an unpowered slave
+drags SCL low through its protection diodes, so a bus brought up first fails its
+own recovery (`Recovery failed: SCL is held LOW`), scans no devices and stalls
+setup for about 5.7 s. ESPHome sets `i2c` up at `setup_priority::BUS` (1000) and
+a `gpio` switch at `HARDWARE` (800) — early enough for the display at `DATA`
+(600), too late for the bus. So the rails are raised from an `on_boot` at
+priority 1200 (`POWER`) instead of from a switch, which is also the honest
+shape: Elecrow's firmware notes they "must remain enabled while the display is
+operating", so they are not something to expose as switchable.
+
+One more boot-log quirk on both boards: the I²C scan does **not** report the
+touch controller at `0x15`. It runs while the CST816 is still in its bootloader,
+which answers at `0x6A`, and the chip only moves to `0x15` once the touchscreen
+component has driven its reset line. The `Chip type: CST816D` line in the same
+banner is the one that proves the bus and the controller work.
+
+Present on the board but **not driven by these configs**:
+
+- A WS2812 ring on GPIO48 through a 3.3 V→5 V level shifter — 8 LEDs on the
+  1.46", whose 5 V rail is gated by a P-MOS that GPIO17 switches, and 5 LEDs on
+  the 1.28", which has no such gate
 - A second, level-shifted I²C bus on GPIO38/GPIO39, broken out to a 4-pin JST
   connector for your own peripherals — note that this is *not* the touch bus
 
@@ -150,7 +195,9 @@ matters.
 | Package | Role |
 | --- | --- |
 | [`input-knob.yaml`](packages/crowpanel-rotary/input-knob.yaml) | Maps the encoder onto the four button sensors the other packages expect |
-| [`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml) | SPI bus, the JD9855 panel and its init sequence, backlight, power LED |
+| [`display-dhr55146d.yaml`](packages/crowpanel-rotary/display-dhr55146d.yaml) | 1.46": SPI bus, the JD9855 panel and its init sequence, backlight, power LED |
+| [`display-dhe38128d.yaml`](packages/crowpanel-rotary/display-dhe38128d.yaml) | 1.28": the same, for the GC9A01 panel, plus the two LCD power rails |
+| [`geometry-360.yaml`](packages/crowpanel-rotary/geometry-360.yaml), [`geometry-240.yaml`](packages/crowpanel-rotary/geometry-240.yaml) | Every pixel and font size the UI packages lay themselves out with |
 | [`sendspin-addon-display.yaml`](packages/crowpanel-rotary/sendspin-addon-display.yaml) | LVGL setup, fonts, cover art, the playback and clock pages |
 | [`sendspin-addon-knob.yaml`](packages/crowpanel-rotary/sendspin-addon-knob.yaml) | Volume and play/pause on the knob |
 | [`browse.yaml`](packages/crowpanel-rotary/browse.yaml) | The screen cycle, the virtual list, and the inactivity timeout |
@@ -167,7 +214,19 @@ selection moves, so a long list costs no extra display memory.
 
 Gesture recognition is done on the raw touchscreen triggers rather than LVGL's
 `on_swipe_*`, so it works on every page without touching any page definition.
-Thresholds are all substitutions at the top of `touch.yaml`.
+Thresholds are all substitutions at the top of `touch.yaml`, and the two swipe
+distances are derived from `screen_size`, so a flick covering the same fraction
+of the glass means the same thing on either panel.
+
+### Porting to another round panel
+
+The UI packages contain no pixel counts of their own: every size comes from a
+geometry package, and a missing token is a config-time error rather than a
+silently broken layout. A third round panel is therefore two new files — a
+display package and a `geometry-<size>.yaml` — and a device config that includes
+them in place of the pair above. `geometry-240.yaml` is `geometry-360.yaml` at
+two thirds the size and documents the handful of places where a uniform scale
+had to be nudged, mostly pills whose rounded corners only just clear the glass.
 
 ---
 

@@ -1,0 +1,117 @@
+# ============================================================
+# Screen geometry for the 240x240 round panel (CrowPanel 1.28")
+# ============================================================
+# The 360x360 layout in geometry-360.yaml at two thirds the size. Pair it
+# with display-dhe38128d.yaml. See that file for the token list and the
+# round-panel layout notes; only what differs is commented here.
+#
+# Almost everything is 2/3 of the 360 value, rounded to whole pixels. A
+# uniform scale keeps the round-panel fit exactly as it was, because every
+# distance from the centre shrinks by the same factor as the radius. The
+# exceptions below are where rounding ate a margin that was already thin
+# at 360, or where the contents of a pill stopped fitting:
+#
+#   track_info_width   150 instead of 153: at 360 the pill's rounded
+#                      corners clear the glass by only 0.6 px, which 2/3
+#                      of does not survive rounding.
+#   track_progress_bar_width, track_time_pad_x
+#                      58 and 8 instead of 73 and 9: the elapsed and total
+#                      labels are the same glyph count at any screen size
+#                      but the pill is narrower, so the bar has to give up
+#                      more than its share to keep clear of them.
+#   lights_dot_size    32 instead of 33, with the grid shifted one pixel
+#                      right, to keep the bottom row's dots on the glass.
+#   browse_label_width 127 instead of 128, so the label still ends one
+#                      browse_icon_x inside the row.
+#
+# Physically this is a smaller UI, not the same UI: 240 px over a 1.28"
+# circle is about 7.4 px/mm against 9.7 px/mm for the 1.46", so two thirds
+# of the pixels is also about four fifths of the millimetres. The body
+# font lands at 19 px, a little under 2 mm of cap height.
+# ============================================================
+
+substitutions:
+  screen_size: 240
+
+  # 8 MB of PSRAM here too, so cover art is still requested at the native
+  # screen size and needs no scaling. Two RGB565 frames of 240x240 are
+  # 230 KB, less than half what the 1.46" panel needs.
+  cover_art_size: 240
+
+  # --- Fonts -------------------------------------------------------------
+  font_clock_size: 86
+  font_display_size: 19
+  font_time_size: 14
+  font_mdi_large_size: 93
+  font_mdi_medium_size: 43
+  font_mdi_small_size: 17
+  list_icon_size: 24x24
+  list_glyph_font_size: 24
+
+  # --- Volume overlay (top layer) ----------------------------------------
+  volume_overlay_size: 140
+  volume_overlay_radius: 70
+  volume_arc_size: 120
+  volume_arc_width: 9
+  volume_label_y: -7
+  volume_icon_y: 19
+
+  # --- Loading overlay (top layer) ---------------------------------------
+  loading_overlay_size: 80
+  loading_overlay_radius: 40
+
+  # --- Splash page -------------------------------------------------------
+  splash_icon_y: -20
+  splash_message_y: 53
+  splash_message_width: 160
+
+  # --- Clock page --------------------------------------------------------
+  clock_digits_x: 53
+
+  # --- Playback page: top bar pill ---------------------------------------
+  top_bar_y: 23
+  top_bar_width: 147
+  top_bar_height: 23
+  top_bar_radius: 11
+  top_bar_pad_x: 7
+
+  # --- Playback page: track info pill ------------------------------------
+  track_info_y: -20
+  track_info_width: 150
+  track_info_height: 57
+  track_info_radius: 16
+  now_playing_y: 5
+  now_playing_width: 134
+  track_time_pad_x: 8
+  track_time_y: -4
+  track_progress_bar_y: -9
+  track_progress_bar_width: 58
+  track_progress_bar_height: 4
+
+  # --- Browse page -------------------------------------------------------
+  browse_title_y: 15
+  browse_title_width: 113
+  browse_position_y: -16
+  browse_row_y: 45
+  browse_row_pitch: 30
+  browse_row_width: 173
+  browse_row_height: 30
+  browse_row_radius: 7
+  browse_icon_x: 7
+  browse_glyph_width: 27
+  browse_label_x: 39
+  browse_label_width: 127
+
+  # --- Lights page -------------------------------------------------------
+  lights_header_y: 23
+  lights_header_width: 127
+  lights_header_height: 21
+  lights_switch_width: 35
+  lights_switch_height: 19
+  lights_glyph_font_size: 20
+  lights_dot_x: 42
+  lights_dot_y: 52
+  lights_dot_pitch: 41
+  lights_dot_size: 32
+  lights_dot_radius: 16
+  lights_dot_border: 3

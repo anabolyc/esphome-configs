@@ -1,0 +1,110 @@
+# ============================================================
+# Sendspin remote on an Elecrow CrowPanel 1.28" round HMI display
+# (SKU DHE38128D - ESP32-S3R8: 16 MB flash, 8 MB octal PSRAM)
+# ============================================================
+# The 1.46" knob remote (crowpanel-dhr55146d-sendspin-remote.yaml) on the
+# smaller round panel. The two boards are near-twins: same ESP32-S3R8,
+# same 16 MB flash and 8 MB PSRAM, and every pin is wired identically -
+# SPI, backlight, power LED, the knob's three pins and the touch FPC - so
+# input-knob.yaml, touch.yaml and all the behaviour packages are shared
+# unchanged with the 1.46" board.
+#
+# What differs from the 1.46" remote:
+#   - Display: GC9A01 240x240 instead of the JD9855 / ST77961 360x360.
+#     ESPHome has a built-in model for it, so display-dhe38128d.yaml
+#     carries no hand-written init sequence.
+#   - Two power rails, GPIO1 (LCD_3V3) and GPIO2 (LEDA_3V3), have to be
+#     driven high or the panel stays dark. Also in display-dhe38128d.yaml.
+#   - Layout: geometry-240.yaml, the 360 layout at two thirds the size.
+#   - Cover art is requested at the native 240 px, no upscaling.
+#   - Touch X is mirrored to match the panel; see touch_mirror_x below.
+#
+# Not here yet, same as on the 1.46" board:
+#   - Anything on a tap.
+#   - The 5 WS2812 LEDs (GPIO48; no power gate on this board).
+#   - Previous / next track and seek: both were a double click or a hold on
+#     the left and right buttons, which a knob cannot do. They belong on the
+#     touch panel.
+#   - Deep sleep: every knob pin is outside the ESP32-S3's RTC range
+#     (GPIO0-21), so none of them can wake the chip. Only the backlight
+#     is switched off; see display-sleep.yaml.
+# ============================================================
+
+substitutions:
+  name: crowpanel-128-sendspin-remote
+  friendly_name: Knob Remote Mini
+
+  # Home Assistant player the knob press resumes after playback was stopped,
+  # and that the SomaFM list plays on
+  sendspin_resume_entity: media_player.living_room
+
+  # Turn the picture upside down if the panel is mounted the other way round
+  lvgl_rotation: "0"
+
+  # ESPHome's GC9A01A model mirrors X in the panel's own MADCTL, so the
+  # touch panel has to be mirrored to match or a swipe left walks the screen
+  # cycle the wrong way. If swipes go the wrong way, this is the line to
+  # flip; if the picture itself is mirrored, see display-dhe38128d.yaml.
+  touch_mirror_x: "true"
+
+  # 8 MB of PSRAM: a quarter-screen LVGL buffer. Cover art is requested at
+  # the native 240 px by geometry-240.yaml.
+  task_stack_in_psram: true
+  lvgl_buffer_size: 25%
+
+  # Backlight off after this long without a knob turn or press
+  display_off_after: 60s
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  # 2026.9.0 platform-ised image: and resolves package .h includes
+  min_version: 2026.9.0
+  name_add_mac_suffix: false
+
+esp32:
+  variant: esp32s3
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+logger:
+  level: DEBUG
+
+api:
+
+ota:
+  - platform: esphome
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Skip the scan: connect to the access point used last time
+  fast_connect: true
+
+packages:
+  # In this order: later packages extend earlier ones
+  - !include packages/crowpanel-rotary/input-knob.yaml
+  - !include packages/crowpanel-rotary/sendspin-screen-only.yaml
+  # The panel, and every pixel and font size the UI below is laid out with
+  - !include packages/crowpanel-rotary/display-dhe38128d.yaml
+  - !include packages/crowpanel-rotary/geometry-240.yaml
+  - !include packages/crowpanel-rotary/sendspin-addon-display.yaml
+  - !include packages/crowpanel-rotary/sendspin-addon-knob.yaml
+  # After the knob package: browse.yaml's middle button handler must run after it
+  - !include packages/crowpanel-rotary/browse.yaml
+  # Lists on the browse page, in knob-hold order
+  - !include packages/crowpanel-rotary/somafm-stations.yaml
+  - !include packages/crowpanel-rotary/bbc-stations.yaml
+  - !include packages/crowpanel-rotary/ambient-scenes.yaml
+  # Screens after the lists, in knob-hold order
+  - !include packages/crowpanel-rotary/lights.yaml
+  - !include packages/crowpanel-rotary/display-sleep.yaml
+  # Needs the display from display-dhe38128d.yaml
+  - !include packages/crowpanel-rotary/touch.yaml
+  # After touch.yaml: it extends the gesture sensors declared there
+  - !include packages/crowpanel-rotary/touch-actions.yaml
