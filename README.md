@@ -133,10 +133,11 @@ to match (`touch_mirror_x` in the device config).
 
 Elecrow's firmware for **both** boards drives GPIO1 and GPIO2 high, commented
 "Both rails must be enabled before the LCD can accept display data". Only the
-1.28" config does so, because the 1.46" has always worked without it — those
-rails are evidently pulled up in hardware there. Driving them on the 1.46" too
-would be closer to the vendor firmware, but it is an untested change to a board
-that works, so it has been left alone.
+1.28" config does so, and the 1.46" needs no equivalent: with those rails left
+alone it drives its panel and finds its touch controller at `0x15` on the first
+scan, which it could only do if the controller were already powered. They are
+evidently tied high in hardware on that board, so driving them there would add
+code for no effect.
 
 On the 1.28" the rails have to come up **before the I²C bus**, not merely before
 the display. The touch controller is powered from them, and an unpowered slave
@@ -148,11 +149,13 @@ a `gpio` switch at `HARDWARE` (800) — early enough for the display at `DATA`
 priority 1200 (`POWER`) instead of from a switch, which is also the honest
 shape: a rail that has to stay on is not worth exposing as switchable.
 
-One more boot-log quirk on both boards: the I²C scan does **not** report the
-touch controller at `0x15`. It runs while the CST816 is still in its bootloader,
-which answers at `0x6A`, and the chip only moves to `0x15` once the touchscreen
-component has driven its reset line. The `Chip type: CST816D` line in the same
-banner is the one that proves the bus and the controller work.
+One boot-log quirk, and it differs by board: the 1.46" scan reports the touch
+controller at `0x15`, as you would expect, but the 1.28" reports `0x6A`. On that
+board the controller is powered from the rails raised at priority 1200, barely
+ahead of the bus at 1000, so the scan catches it still in its bootloader — which
+answers at `0x6A` — and it only reaches `0x15` once the touchscreen component
+drives its reset line. On either board the `Chip type: CST816D` line in the same
+banner is what proves the bus and the controller work.
 
 Present on the board but **not driven by these configs**:
 

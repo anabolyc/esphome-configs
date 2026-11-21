@@ -94,12 +94,15 @@ i2c:
     sda: ${touch_sda_pin}
     scl: ${touch_scl_pin}
     frequency: ${touch_i2c_frequency}
-    # Logs the addresses found at boot. Do not expect 0x15, the touch
-    # controller's own address, to be among them: the scan runs while the
-    # CST816 is still in its bootloader, which answers at 0x6A instead, and
-    # the chip only moves to 0x15 once the touchscreen component below has
-    # driven its reset line. The "Chip type: CST816D" line in the same boot
-    # banner is the one that proves the bus and the controller work.
+    # Logs the addresses found at boot. What turns up depends on the board.
+    # The 1.46" reports the touch controller at its own address, 0x15. The
+    # 1.28" reports 0x6A instead: there the controller is powered from the
+    # rails display-dhe38128d.yaml raises at priority 1200, barely ahead of
+    # this bus at 1000, so the scan catches the chip still in its
+    # bootloader, which answers at 0x6A, and it only moves to 0x15 once the
+    # touchscreen component below drives its reset line. On either board the
+    # "Chip type: CST816D" line in the same boot banner is what proves the
+    # bus and the controller work.
     scan: true
 
 globals:
