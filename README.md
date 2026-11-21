@@ -188,8 +188,8 @@ and how bright it is, and the winning bucket is averaged. Buckets are scored
 together with their neighbours so a hue near a bucket edge is not split in two.
 Greys and near-blacks carry no hue and are skipped, so a black-and-white cover
 produces no winner and the ring falls back to white rather than to an invented
-colour. Sampling every 4th pixel is 3600 samples of a 240×240 frame, once per
-artwork change.
+colour. Sampling every 4th pixel is 3600 samples of a 240×240 frame and 8100 of
+a 360×360 one, once per artwork change.
 
 This is **not** the same feature wearing a different hat: one colour from the
 cover image is not a contrast-checked palette derived from the audio. If ESPHome
@@ -197,7 +197,16 @@ ever exposes the colour role, `cover_color.h` is what it replaces.
 
 While **LEDs Follow Cover Art** is on, that automation owns the ring's colour,
 brightness and on/off state, and overwrites anything set by hand on the next
-track. Turn the switch off to drive the ring from Home Assistant yourself.
+track. Turn the switch off to drive the ring from Home Assistant yourself. The
+brightness it uses is `led_brightness`, a 0–1 substitution rather than the usual
+percentage because a lambda sets it.
+
+Only two things differ between the boards: `led_count`, set in each device
+config (8 on the 1.46", 5 on the 1.28"), and the 1.46"'s 5 V gate on GPIO17,
+which is why that config also includes
+[`leds-power-gate.yaml`](packages/crowpanel-rotary/leds-power-gate.yaml). Get
+the gate wrong and the ring simply stays dark; get the count wrong and it lights
+the wrong number of LEDs, neither of which reports an error.
 
 ### Controls
 
