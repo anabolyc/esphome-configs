@@ -305,10 +305,10 @@ All four are exported **Y-up** — the round footprint lies in XZ and the parts
 rise along Y — so a Z-up slicer imports them on their side and they need a 90°
 rotation onto their flat face before slicing.
 
-<!-- TODO: four photos, a stand and a back mount for each panel, panel fitted.
-     Upload them through GitHub and embed them as <img src="..."> in a 2x2
-     table, the same way as the shots above - stands in one column, back
-     mounts in the other, shot from the same angle and distance per column. -->
+| 1.46" — `DHR55146D` | 1.28" — `DHE38128D` |
+| --- | --- |
+| <img width="1404" height="1019" alt="image" src="https://github.com/user-attachments/assets/fca36e3e-8a2b-4873-8fc5-851524ce6550" /> |  <img width="1301" height="1007" alt="Screenshot 2026-12-08 at 13 06 41" src="https://github.com/user-attachments/assets/734de16e-7508-46f7-a8ca-3e9fe3929222" /> 
+| <img width="1424" height="1072" alt="image" src="https://github.com/user-attachments/assets/e3f3d25e-232b-452a-90a4-db3e4aa415e1" /> | <img width="1228" height="1028" alt="image" src="https://github.com/user-attachments/assets/d4cae936-1039-4eab-835b-5ca7670b5dc9" /> 
 
 ### Not implemented
 
