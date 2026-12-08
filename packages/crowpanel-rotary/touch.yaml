@@ -36,7 +36,8 @@
 # it not to. That is harmless for now because every widget in the current
 # UI is clickable: false, so LVGL has nothing to react to. It is also the
 # foundation for using LVGL's own on_swipe_* triggers later, which are
-# per-widget rather than global like the sensors below.
+# per-widget rather than global like the sensors below. See the rotation
+# caveat on touch_swap_xy below before relying on either.
 #
 # Requires:
 #   - a display package: display-dhr55146d.yaml or display-dhe38128d.yaml
@@ -58,8 +59,35 @@ substitutions:
   # release. Without it a swipe could never finish.
   touch_release_timeout: 50ms
 
-  # Mirror these to match lvgl_rotation when the panel is turned round:
-  # the picture is rotated in software, the touch coordinates are not.
+  # Set these to match lvgl_rotation when the panel is turned round. The
+  # picture is rotated downstream of the touch controller - on these boards
+  # mipi_spi reports hardware rotation, so LVGL hands the angle to the panel
+  # as MADCTL bits - and the CST816D goes on reporting panel-native
+  # coordinates either way. The transform below is what undoes the rotation.
+  # The component swaps first and mirrors second (see
+  # Touchscreen::add_raw_touch_position_), which gives:
+  #
+  #   lvgl_rotation   swap_xy   mirror_x   mirror_y
+  #              0      false      false      false
+  #             90       true      false       true
+  #            180      false       true       true
+  #            270       true       true      false
+  #
+  # Those rows assume the panel's base MADCTL does not mirror anything,
+  # which holds for the 1.46" but not for the 1.28": ESPHome's GC9A01A
+  # model mirrors X, so that board needs one standing mirror on top of the
+  # row - and on a swapped row it lands on the other axis. See the touch
+  # block in crowpanel-dhe38128d-sendspin-remote.yaml.
+  #
+  # Caveat: LVGL rotates its own pointer input as well, whatever the
+  # rotation type (its indev read callback calls
+  # LvglComponent::rotate_coordinates unconditionally), so with a non-zero
+  # rotation LVGL sees these already-rotated coordinates and rotates them a
+  # second time. Harmless today because every widget in the UI is
+  # clickable: false, so LVGL has nothing to hit-test, and the gesture
+  # classifier below is the only consumer of these coordinates. Whoever
+  # first makes a widget clickable has to resolve it, most likely by leaving
+  # the transform at defaults and rotating the deltas in the classifier.
   touch_mirror_x: false
   touch_mirror_y: false
   touch_swap_xy: false
