@@ -17,7 +17,8 @@
 #     driven high or the panel stays dark. Also in display-dhe38128d.yaml.
 #   - Layout: geometry-240.yaml, the 360 layout at two thirds the size.
 #   - Cover art is requested at the native 240 px, no upscaling.
-#   - Touch X is mirrored to match the panel; see touch_mirror_x below.
+#   - The panel mirrors X in its own MADCTL, so the touch transform carries
+#     one mirror more than the 1.46" does; see the touch block below.
 #
 # Not here yet, same as on the 1.46" board:
 #   - Anything on a tap.
@@ -37,14 +38,29 @@ substitutions:
   # and that the SomaFM list plays on
   sendspin_resume_entity: media_player.living_room
 
-  # Turn the picture upside down if the panel is mounted the other way round
-  lvgl_rotation: "0"
+  # Which way up the panel is mounted. 0 is the board's native
+  # orientation; this device wants the picture a quarter turn
+  # anticlockwise, which is a rotation of 270 clockwise.
+  lvgl_rotation: "270"
 
-  # ESPHome's GC9A01A model mirrors X in the panel's own MADCTL, so the
-  # touch panel has to be mirrored to match or a swipe left walks the screen
-  # cycle the wrong way. If swipes go the wrong way, this is the line to
-  # flip; if the picture itself is mirrored, see display-dhe38128d.yaml.
+  # Touch has to follow the picture, and on this board two things stack up.
+  #
+  # First the rotation: mipi_spi turns the frame round in the panel itself
+  # (GC9A01A supports swap_xy in MADCTL, so this is a hardware rotation),
+  # which the CST816D knows nothing about. touch.yaml's table gives
+  # swap_xy + mirror_x for 270.
+  #
+  # Then the panel's own mirror: ESPHome's GC9A01A model sets mirror_x in
+  # the base MADCTL, which is why touch_mirror_x alone was enough at
+  # rotation 0. Rotating by 270 swaps the axes, so that standing
+  # compensation lands on y instead and mirror_y has to go on as well.
+  #
+  # Net effect, raw -> what you see: x = max - raw y, y = max - raw x.
+  # If swipes come out wrong, these three are the lines to flip; if the
+  # picture itself is mirrored, see display-dhe38128d.yaml.
+  touch_swap_xy: "true"
   touch_mirror_x: "true"
+  touch_mirror_y: "true"
 
   # 8 MB of PSRAM: a quarter-screen LVGL buffer. Cover art is requested at
   # the native 240 px by geometry-240.yaml.

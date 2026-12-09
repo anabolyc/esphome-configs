@@ -5,7 +5,9 @@ round knob remotes for Music Assistant, a converted Logitech speaker dock, and a
 pair of LED matrix clocks.
 
 Each file in the repository root is one device. Shared or reusable parts live in
-[`packages/`](packages/) and are pulled in with `!include`.
+[`packages/`](packages/) and are pulled in with `!include`, and the printable
+stands and back mounts for the knob remotes are in
+[`hardware/3d/`](hardware/3d/).
 
 | Config | Board | What it is |
 | --- | --- | --- |
@@ -128,8 +130,8 @@ On the **1.28"** it is a **GC9A01**, which ESPHome already ships as
 [`display-dhe38128d.yaml`](packages/crowpanel-rotary/display-dhe38128d.yaml) has
 no init sequence at all — just the panel model, `invert_colors: true` and the
 BGR colour order, matching Elecrow's own LovyanGFX configuration for the board.
-That model also mirrors X in the panel's MADCTL, so the touch panel is mirrored
-to match (`touch_mirror_x` in the device config).
+That model also mirrors X in the panel's MADCTL, which the touch transform has
+to cancel — see **Which way up** below.
 
 Elecrow's firmware for **both** boards drives GPIO1 and GPIO2 high, commented
 "Both rails must be enabled before the LCD can accept display data". Only the
@@ -161,6 +163,55 @@ Present on the board but **not driven by these configs**:
 
 - A second, level-shifted I²C bus on GPIO38/GPIO39, broken out to a 4-pin JST
   connector for your own peripherals — note that this is *not* the touch bus
+
+### Which way up
+
+Each device config sets `lvgl_rotation` to suit how its panel is mounted, and the
+touch transform has to be set to match by hand. Both are substitutions at the top
+of the device config:
+
+| | 1.46" — `DHR55146D` | 1.28" — `DHE38128D` |
+| --- | --- | --- |
+| `lvgl_rotation` | `90` | `270` |
+| `touch_swap_xy` | `true` | `true` |
+| `touch_mirror_x` | `false` | `true` |
+| `touch_mirror_y` | `true` | `true` |
+
+`lvgl_rotation` is **clockwise**, so `270` is a quarter turn anticlockwise. On
+both panels `mipi_spi` reports hardware rotation and hands the angle to the panel
+as MADCTL bits, so the frame is turned round in the display controller rather
+than in software — there is no rotate buffer and no cost per frame.
+
+The touch controller knows nothing about any of that and goes on reporting
+panel-native coordinates, so the transform in
+[`touch.yaml`](packages/crowpanel-rotary/touch.yaml) is what brings the two back
+into agreement. It swaps axes first and mirrors second, which gives:
+
+| `lvgl_rotation` | `swap_xy` | `mirror_x` | `mirror_y` |
+| --- | --- | --- | --- |
+| `0` | false | false | false |
+| `90` | true | false | true |
+| `180` | false | true | true |
+| `270` | true | true | false |
+
+Those rows assume the panel's base MADCTL mirrors nothing, which holds for the
+1.46" but **not** for the 1.28": ESPHome's `GC9A01A` model mirrors X, so that
+board carries one standing mirror on top of the row — and because `270` swaps the
+axes, that mirror lands on Y rather than X. Hence `mirror_y: true` on both boards
+for different reasons.
+
+Get it wrong and the picture is still fine; it is the **swipes** that come out
+reversed or on the wrong axis. The `Last Touch Gesture` diagnostic sensor and the
+`Release: swipe left, moved (-91, 4) in 180 ms` debug lines are the quickest way
+to see which.
+
+One thing to know before putting a gesture on an LVGL widget: LVGL rotates its
+own pointer input as well, whatever the rotation type, so with a non-zero
+rotation it sees these already-rotated coordinates and rotates them a second
+time. That is inert today — every widget in the UI is `clickable: false` and the
+gesture classifier is the only consumer — but it has to be resolved before the
+first clickable widget, most likely by leaving the transform at its defaults and
+rotating the deltas in the classifier instead.
 
 ### Cover art colours on the LED ring
 
@@ -231,6 +282,33 @@ group is playing and the clock otherwise.
 | Browse list | Lights | Clock |
 | --- | --- | --- |
 | <img width="2000" height="1500" alt="image" src="https://github.com/user-attachments/assets/72885e96-7a7f-4aa4-a484-c704ffebe5ce" /> | <img width="2000" height="1500" alt="image" src="https://github.com/user-attachments/assets/f2af7805-8696-4de1-bfb2-b31099f319ea" /> | <img width="2000" height="1500" alt="image" src="https://github.com/user-attachments/assets/cf599770-f08d-47d6-978a-ca06b3391981" /> |
+
+### Cases and stands
+
+Printable parts for both panels are in [`hardware/3d/`](hardware/3d/) — a desk
+stand and a back mount for each size, named as the models were. Only the STLs
+are here, with no source CAD, so a change means re-modelling rather than editing
+a parameter.
+
+| Part | Panel | File | Size |
+| --- | --- | --- | --- |
+| Tilted desk stand | 1.46" | [`Elecrow-1.46-StandTilt2-v4.stl`](hardware/3d/Elecrow-1.46-StandTilt2-v4.stl) | Ø84 × 42 mm |
+| Back mount | 1.46" | [`Elecrow-1.46-BackMount-v4.stl`](hardware/3d/Elecrow-1.46-BackMount-v4.stl) | Ø60 × 37.5 mm |
+| Desk stand | 1.28" | [`Elecrow-1.28-StandV5-v1.stl`](hardware/3d/Elecrow-1.28-StandV5-v1.stl) | Ø84 × 42 mm |
+| Back mount | 1.28" | [`Elecrow-1.28-BackMount128-v1.stl`](hardware/3d/Elecrow-1.28-BackMount128-v1.stl) | Ø46 × 39.5 mm |
+
+The two stands have the same Ø84 × 42 mm outer size, so they print alike and take
+the same desk space, but each is cut for its own panel. The back mounts follow
+each panel's own diameter instead.
+
+All four are exported **Y-up** — the round footprint lies in XZ and the parts
+rise along Y — so a Z-up slicer imports them on their side and they need a 90°
+rotation onto their flat face before slicing.
+
+| 1.46" — `DHR55146D` | 1.28" — `DHE38128D` |
+| --- | --- |
+| <img width="1404" height="1019" alt="image" src="https://github.com/user-attachments/assets/fca36e3e-8a2b-4873-8fc5-851524ce6550" /> |  <img width="1301" height="1007" alt="Screenshot 2026-12-08 at 13 06 41" src="https://github.com/user-attachments/assets/734de16e-7508-46f7-a8ca-3e9fe3929222" /> 
+| <img width="1424" height="1072" alt="image" src="https://github.com/user-attachments/assets/e3f3d25e-232b-452a-90a4-db3e4aa415e1" /> | <img width="1228" height="1028" alt="image" src="https://github.com/user-attachments/assets/d4cae936-1039-4eab-835b-5ca7670b5dc9" /> 
 
 ### Not implemented
 
@@ -345,6 +423,7 @@ minimum, change these:
 
 | Config | Substitution | Currently |
 | --- | --- | --- |
+| Knob remote | `lvgl_rotation` and the three `touch_*` transforms | set for the author's own mounting; see **Which way up** |
 | Knob remote | `sendspin_resume_entity` | `media_player.living_room` |
 | Knob remote | `lights_entities`, `lights_state_entity` | three named lights |
 | Knob remote | the `automation.ambient_*` ids in `ambient-scenes.yaml` | scene automations |

@@ -38,8 +38,17 @@ substitutions:
   # and that the SomaFM list plays on
   sendspin_resume_entity: media_player.living_room
 
-  # Turn the picture upside down if the panel is mounted the other way round
-  lvgl_rotation: "0"
+  # Which way up the panel is mounted. 0 is the board's native
+  # orientation; this device wants the picture a quarter turn clockwise.
+  lvgl_rotation: "90"
+
+  # Touch has to follow the picture. mipi_spi turns the frame round in the
+  # panel controller (MADCTL), so the CST816D knows nothing about it and
+  # keeps reporting panel-native coordinates. For 90 degrees clockwise the
+  # inverse mapping is x = panel y, y = max - panel x: a swap followed by a
+  # mirror on y, in the order touch.yaml's transform applies them.
+  touch_swap_xy: "true"
+  touch_mirror_y: "true"
 
   # 8 MB of PSRAM: a quarter-screen LVGL buffer. Cover art is requested at
   # the native 360 px by geometry-360.yaml.
